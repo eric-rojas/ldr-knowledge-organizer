@@ -1,0 +1,9 @@
+{
+  "maxKeywords": 10,
+  "minWordLength": 4,
+  "customStopwords": [],
+  "minScore": 0.12,
+  "maxSuggestions": 10,
+  "forceRescan": false,
+  "outputDirectory": "Maps"
+}

@@ -1,0 +1,53 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Build outputs
+main.js
+*.js.map
+
+# Python
+analyzer/.venv/
+analyzer/__pycache__/
+analyzer/**/__pycache__/
+analyzer/**/*.pyc
+analyzer/*.log
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Cache
+analyzer/.obsidian/
+*.db
+*.db-journal
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Obsidian
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+
+# Testing
+test-vault/
+*.test.md
+
+# Backups
+*.backup
+
+# Logs
+*.log

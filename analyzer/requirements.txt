@@ -1,0 +1,20 @@
+# Knowledge Organizer - Analizador Python
+# Dependencias para análisis de similitudes
+
+# Procesamiento de texto y NLP
+scikit-learn>=1.3.0
+nltk>=3.8.1
+numpy>=1.24.0
+
+# Parseo de frontmatter
+PyYAML>=6.0
+python-frontmatter>=1.0.0
+
+# Análisis de grafos (para Fase 4)
+networkx>=3.0
+
+# Base de datos
+# sqlite3 viene incluido en Python
+
+# Opcional: Visualizaciones
+matplotlib>=3.7.0

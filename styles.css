@@ -1,0 +1,57 @@
+/* Knowledge Organizer - Estilos */
+
+/* ============================================ */
+/* COLOREAR CAMPO _ko COMPLETAMENTE EN MORADO  */
+/* ============================================ */
+
+/* Nombre del campo _ko */
+.metadata-property[data-property-key="_ko"] .metadata-property-key {
+    color: #a186d1 !important;
+    font-weight: 600 !important;
+}
+
+/* Icono del campo _ko */
+.metadata-property[data-property-key="_ko"] .metadata-property-icon {
+    color: #a186d1 !important;
+}
+
+/* Valor colapsado del campo _ko (el JSON naranja) */
+.metadata-property[data-property-key="_ko"] .metadata-property-value {
+    color: #a186d1 !important;
+}
+
+/* Texto del contenido colapsado */
+.metadata-property[data-property-key="_ko"] .metadata-property-value * {
+    color: #a186d1 !important;
+}
+
+/* Cuando está expandido, mantener morado */
+.metadata-property[data-property-key="_ko"] .multi-select-container {
+    border-color: #a186d1 !important;
+}
+
+.metadata-property[data-property-key="title"] .metadata-property-icon {
+    color: #a186d1 !important;
+}
+
+.metadata-property[data-property-key="type"] .metadata-property-icon {
+    color: #a186d1 !important;
+}
+
+.metadata-property[data-property-key="status"] .metadata-property-icon {
+    color: #a186d1 !important;
+}
+.metadata-property[data-property-key="tags"] .metadata-property-icon {
+    color: #a186d1 !important;
+}
+.metadata-property[data-property-key="created"] .metadata-property-icon {
+    color: #a186d1 !important;
+}
+.metadata-property[data-property-key="modified"] .metadata-property-icon {
+    color: #a186d1 !important;
+}
+
+/* Contenedor general */
+.knowledge-organizer-container {
+    padding: 10px;
+}

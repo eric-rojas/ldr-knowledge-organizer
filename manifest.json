@@ -1,0 +1,10 @@
+{
+  "id": "ldr-knowledge-organizer",
+  "name": "LDR | Knowledge Organizer",
+  "version": "1.0.1",
+  "minAppVersion": "1.0.0",
+  "description": "Organiza tus notas con metadatos ocultos y análisis inteligente",
+  "author": "LDR_Dev",
+  "authorUrl": "https://github.com/eric-rojas",
+  "isDesktopOnly": false
+}
