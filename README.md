@@ -243,18 +243,6 @@ Contributions bienvenidas! Por favor:
 
 Este proyecto está bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para más detalles.
 
-## Soporte
-
-- [GitHub Issues](https://github.com/eric-rojas/ldr-knowledge-organizer/issues)
-- [Discussions](https://github.com/eric-rojas/ldr-knowledge-organizer/discussions)
-- Email: [tu-email]
-
-## Agradecimientos
-
-- Comunidad de Obsidian por el feedback
-- [scikit-learn](https://scikit-learn.org/) por los algoritmos de ML
-- [python-frontmatter](https://github.com/eyeseast/python-frontmatter) por el parseo YAML
-
 ---
 
 <div align="center">
