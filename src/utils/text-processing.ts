@@ -1,6 +1,18 @@
 // src/utils/text-processing.ts
 
 /**
+ * Normaliza un token: minúsculas y sin acentos/tildes
+ * ip = IP = iP = Ip = íp → ip
+ */
+export function normalizeToken(token: string): string {
+	return token
+		.toLowerCase()
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.trim();
+}
+
+/**
  * Stopwords en español e inglés
  */
 const STOPWORDS = new Set([
@@ -37,7 +49,9 @@ export function extractKeywords(
 	// Limpiar y tokenizar
 	const words = text
 		.toLowerCase()
-		.replace(/[^\w\sáéíóúñü]/g, ' ') // Mantener caracteres especiales españoles
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '') // Eliminar acentos/tildes
+		.replace(/[^\w\s]/g, ' ')
 		.split(/\s+/)
 		.filter(word => 
 			word.length >= minWordLength && 
@@ -75,23 +89,36 @@ export function extractHeadings(content: string): string[] {
 
 /**
  * Extrae conceptos marcados ==así== o ::así::
+ * Normaliza mayúsculas/acentos y expande palabras compuestas.
+ * Ej: ::machine learning:: → ["machine learning", "machine", "learning"]
  */
 export function extractMarkedConcepts(content: string): string[] {
 	const concepts: string[] = [];
-	
+
+	const addConcept = (raw: string) => {
+		const concept = normalizeToken(raw);
+		if (!concept) return;
+		concepts.push(concept);
+		// Expandir palabras compuestas en sus componentes individuales
+		const words = concept.split(/\s+/).filter(w => w.length >= 2);
+		if (words.length > 1) {
+			concepts.push(...words);
+		}
+	};
+
 	// Buscar ==concepto==
 	const highlightRegex = /==([^=]+)==/g;
 	let match;
 	while ((match = highlightRegex.exec(content)) !== null) {
-		concepts.push(match[1].trim());
+		addConcept(match[1].trim());
 	}
-	
+
 	// Buscar ::concepto::
 	const customRegex = /::([^:]+)::/g;
 	while ((match = customRegex.exec(content)) !== null) {
-		concepts.push(match[1].trim());
+		addConcept(match[1].trim());
 	}
-	
+
 	// Eliminar duplicados y retornar
 	return [...new Set(concepts)];
 }
@@ -114,17 +141,19 @@ export function extractWikiLinks(content: string): string[] {
 }
 
 /**
- * Extrae hashtags #tag
+ * Extrae hashtags #tag, normalizando mayúsculas y acentos
+ * #IP = #ip = #Ip = #íp → "ip"
  */
 export function extractHashtags(content: string): string[] {
 	const tagRegex = /#(\w+)/g;
 	const tags: string[] = [];
 	let match;
-	
+
 	while ((match = tagRegex.exec(content)) !== null) {
-		tags.push(match[1]);
+		const normalized = normalizeToken(match[1]);
+		if (normalized) tags.push(normalized);
 	}
-	
+
 	return [...new Set(tags)];
 }
 

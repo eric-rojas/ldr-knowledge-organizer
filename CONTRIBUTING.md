@@ -1,69 +1,69 @@
 # Contributing to LDR | Knowledge Organizer
 
-¡Gracias por tu interés en contribuir! Este documento te guiará en el proceso.
+Thank you for your interest in contributing! This document will guide you through the process.
 
-## 🚀 Cómo Contribuir
+## How to Contribute
 
-### Reportar Bugs
+### Reporting Bugs
 
-Si encuentras un bug:
+If you find a bug:
 
-1. Verifica que no exista ya en [Issues](https://github.com/eric-rojas/ldr-knowledge-organizer/issues)
-2. Crea un nuevo issue con:
-   - Título descriptivo
-   - Pasos para reproducir
-   - Comportamiento esperado vs actual
-   - Screenshots si aplica
-   - Versión de Obsidian y sistema operativo
+1. Check that it doesn't already exist in [Issues](https://github.com/ldr-devx/ldr-knowledge-organizer/issues)
+2. Create a new issue with:
+   - Descriptive title
+   - Steps to reproduce
+   - Expected vs actual behavior
+   - Screenshots if applicable
+   - Obsidian version and operating system
 
-### Sugerir Features
+### Suggesting Features
 
-Para nuevas características:
+For new features:
 
-1. Abre un issue con el tag `enhancement`
-2. Describe el problema que resuelve
-3. Explica tu solución propuesta
-4. Discute alternativas consideradas
+1. Open an issue with the `enhancement` tag
+2. Describe the problem it solves
+3. Explain your proposed solution
+4. Discuss alternatives considered
 
 ### Pull Requests
 
-1. **Fork** el repositorio
-2. **Crea un branch** desde `main`:
+1. **Fork** the repository
+2. **Create a branch** from `main`:
    ```bash
-   git checkout -b feature/mi-nueva-feature
+   git checkout -b feature/my-new-feature
    ```
-3. **Haz tus cambios**:
-   - Sigue el estilo de código existente
-   - Añade tests si es posible
-   - Actualiza documentación si es necesario
-4. **Commit** tus cambios:
+3. **Make your changes**:
+   - Follow the existing code style
+   - Add tests if possible
+   - Update documentation if necessary
+4. **Commit** your changes:
    ```bash
-   git commit -m "feat: añade nueva funcionalidad X"
+   git commit -m "feat: add new functionality X"
    ```
-5. **Push** al branch:
+5. **Push** to the branch:
    ```bash
-   git push origin feature/mi-nueva-feature
+   git push origin feature/my-new-feature
    ```
-6. **Abre un Pull Request**
+6. **Open a Pull Request**
 
-## 📝 Estilo de Código
+## Code Style
 
 ### TypeScript
 
 ```typescript
-// Usar interfaces para tipos
+// Use interfaces for types
 interface MyInterface {
     prop: string;
 }
 
-// Nombres descriptivos
+// Descriptive names
 function calculateSimilarity() { ... }
 
-// Comentarios cuando sea necesario
+// Comments when necessary
 /**
- * Calcula similitud entre dos notas
- * @param noteA Primera nota
- * @param noteB Segunda nota
+ * Calculates similarity between two notes
+ * @param noteA First note
+ * @param noteB Second note
  */
 ```
 
@@ -73,21 +73,21 @@ function calculateSimilarity() { ... }
 # PEP 8
 def calculate_similarity(note_a: Dict, note_b: Dict) -> float:
     """
-    Calcula similitud entre dos notas.
+    Calculates similarity between two notes.
     
     Args:
-        note_a: Primera nota
-        note_b: Segunda nota
+        note_a: First note
+        note_b: Second note
         
     Returns:
-        Score de similitud (0.0 - 1.0)
+        Similarity score (0.0 - 1.0)
     """
     pass
 ```
 
-## 🧪 Testing
+## Testing
 
-Antes de hacer PR:
+Before submitting a PR:
 
 ```bash
 # TypeScript
@@ -99,61 +99,61 @@ source .venv/bin/activate
 python analyzer.py --vault /path/test-vault --stats-only
 ```
 
-## 📋 Commit Messages
+## Commit Messages
 
-Usamos [Conventional Commits](https://www.conventionalcommits.org/):
+We use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-feat: añade nueva característica
-fix: corrige bug
-docs: actualiza documentación
-style: cambios de formato
-refactor: refactorización de código
-test: añade tests
-chore: tareas de mantenimiento
+feat: add new feature
+fix: fix bug
+docs: update documentation
+style: formatting changes
+refactor: code refactoring
+test: add tests
+chore: maintenance tasks
 ```
 
-## 🌿 Branch Strategy
+## Branch Strategy
 
-- `main`: Producción estable
+- `main`: Stable production
 - `develop`: Development branch
-- `feature/xxx`: Nuevas características
+- `feature/xxx`: New features
 - `fix/xxx`: Bug fixes
-- `docs/xxx`: Solo documentación
+- `docs/xxx`: Documentation only
 
-## ⚡ Áreas de Contribución
+## Areas of Contribution
 
-### Prioridades Alta:
-- [ ] Tests automatizados
-- [ ] Documentación en español
-- [ ] Optimización de performance
-- [ ] Soporte para más idiomas
+### High Priority:
+- [ ] Automated tests
+- [ ] Documentation in Spanish
+- [ ] Performance optimization
+- [ ] Support for more languages
 
-### Features Planeadas:
-- [ ] Mapas mentales (.canvas)
-- [ ] Sistema de revisión espaciada
-- [ ] Export/Import de configuraciones
-- [ ] Dashboard de estadísticas
+### Planned Features:
+- [ ] Mind maps (.canvas)
+- [ ] Spaced repetition system
+- [ ] Export/Import configurations
+- [ ] Statistics dashboard
 
-### Mejoras Welcome:
-- Mejorar algoritmo de similitud
+### Improvements Welcome:
+- Improve similarity algorithm
 - UI/UX improvements
-- Traducción a otros idiomas
-- Ejemplos y tutoriales
+- Translation to other languages
+- Examples and tutorials
 
-## 📞 Comunicación
+## Communication
 
-- GitHub Issues: Para bugs y features
-- Discussions: Para preguntas y ideas
+- GitHub Issues: For bugs and features
+- Discussions: For questions and ideas
 - Discord: [TBD]
 
-## 📜 Código de Conducta
+## Code of Conduct
 
-- Sé respetuoso y constructivo
-- Acepta feedback constructivo
-- Enfócate en lo mejor para el proyecto
-- Ayuda a otros contributors
+- Be respectful and constructive
+- Accept constructive feedback
+- Focus on what's best for the project
+- Help other contributors
 
 ---
 
-¡Gracias por contribuir! 🎉
+Thank you for contributing!

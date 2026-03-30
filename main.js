@@ -36,6 +36,9 @@ var DEFAULT_SETTINGS = {
 };
 
 // src/utils/text-processing.ts
+function normalizeToken(token) {
+  return token.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
 var STOPWORDS = /* @__PURE__ */ new Set([
   // Español
   "el",
@@ -162,9 +165,8 @@ var STOPWORDS = /* @__PURE__ */ new Set([
 ]);
 function extractKeywords(text, topN = 10, customStopwords = [], minWordLength = 4) {
   const allStopwords = /* @__PURE__ */ new Set([...STOPWORDS, ...customStopwords.map((w) => w.toLowerCase())]);
-  const words = text.toLowerCase().replace(/[^\w\sáéíóúñü]/g, " ").split(/\s+/).filter(
+  const words = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\s]/g, " ").split(/\s+/).filter(
     (word) => word.length >= minWordLength && !allStopwords.has(word) && !/^\d+$/.test(word)
-    // Eliminar números puros
   );
   const frequency = /* @__PURE__ */ new Map();
   for (const word of words) {
@@ -183,14 +185,21 @@ function extractHeadings(content) {
 }
 function extractMarkedConcepts(content) {
   const concepts = [];
+  const addConcept = (raw) => {
+    const concept = normalizeToken(raw);
+    if (!concept) return;
+    concepts.push(concept);
+    const words = concept.split(/\s+/).filter((w) => w.length >= 2);
+    if (words.length > 1) concepts.push(...words);
+  };
   const highlightRegex = /==([^=]+)==/g;
   let match;
   while ((match = highlightRegex.exec(content)) !== null) {
-    concepts.push(match[1].trim());
+    addConcept(match[1].trim());
   }
   const customRegex = /::([^:]+)::/g;
   while ((match = customRegex.exec(content)) !== null) {
-    concepts.push(match[1].trim());
+    addConcept(match[1].trim());
   }
   return [...new Set(concepts)];
 }
@@ -209,7 +218,8 @@ function extractHashtags(content) {
   const tags = [];
   let match;
   while ((match = tagRegex.exec(content)) !== null) {
-    tags.push(match[1]);
+    const normalized = normalizeToken(match[1]);
+    if (normalized) tags.push(normalized);
   }
   return [...new Set(tags)];
 }
@@ -240,6 +250,9 @@ var FrontmatterBuilder = class {
    */
   analyzeContent(content, file) {
     const headings = extractHeadings(content);
+    const markedConcepts = extractMarkedConcepts(content);
+    const hashtags = extractHashtags(content);
+    const userMarked = [...new Set([...markedConcepts, ...hashtags])];
     return {
       structure: {
         word_count: countWords(content),
@@ -250,7 +263,7 @@ var FrontmatterBuilder = class {
         has_tables: hasTables(content)
       },
       concepts: {
-        user_marked: extractMarkedConcepts(content),
+        user_marked: userMarked,
         auto_keywords: extractKeywords(
           content,
           this.settings.maxKeywords,
@@ -262,8 +275,7 @@ var FrontmatterBuilder = class {
       relations: {
         explicit_links: extractWikiLinks(content),
         suggested_links: [],
-        // Se llena en Fase 2
-        tags: extractHashtags(content)
+        tags: hashtags
       },
       analyzed: false,
       last_analysis: null
@@ -275,16 +287,33 @@ var FrontmatterBuilder = class {
   updateFrontmatter(existingFrontmatter, content, file) {
     const hiddenMeta = this.analyzeContent(content, file);
     const currentTags = hiddenMeta.relations.tags;
+    const canonicalValues = {
+      title: file.basename,
+      type: (existingFrontmatter == null ? void 0 : existingFrontmatter.type) || "concept",
+      status: (existingFrontmatter == null ? void 0 : existingFrontmatter.status) || "draft",
+      tags: currentTags.length > 0 ? currentTags : (existingFrontmatter == null ? void 0 : existingFrontmatter.tags) || [],
+      created: (existingFrontmatter == null ? void 0 : existingFrontmatter.created) || new Date(file.stat.ctime).toISOString(),
+      modified: new Date(file.stat.mtime).toISOString(),
+      _ko: hiddenMeta
+    };
+    const canonicalOrder = ["title", "type", "status", "tags", "created", "modified", "_ko"];
     if (existingFrontmatter) {
-      const updated = { ...existingFrontmatter };
-      updated.title = file.basename;
-      updated.type = existingFrontmatter.type || "concept";
-      updated.status = existingFrontmatter.status || "draft";
-      updated.tags = currentTags.length > 0 ? currentTags : existingFrontmatter.tags || [];
-      updated.created = existingFrontmatter.created || new Date(file.stat.ctime).toISOString();
-      updated.modified = new Date(file.stat.mtime).toISOString();
-      updated._ko = hiddenMeta;
-      return updated;
+      const result = {};
+      const placed = new Set();
+      for (const key of Object.keys(existingFrontmatter)) {
+        if (key in canonicalValues) {
+          result[key] = canonicalValues[key];
+          placed.add(key);
+        } else {
+          result[key] = existingFrontmatter[key];
+        }
+      }
+      for (const key of canonicalOrder) {
+        if (!placed.has(key)) {
+          result[key] = canonicalValues[key];
+        }
+      }
+      return result;
     }
     return {
       title: file.basename,
@@ -3014,7 +3043,7 @@ var PythonExecutor = class {
    * Calcula el path al script analyzer.py dentro del plugin
    */
   getScriptPath(vaultPath) {
-    const pluginDir = vaultPath + "/.obsidian/plugins/knowledge-organizer";
+    const pluginDir = vaultPath + "/.obsidian/plugins/ldr-knowledge-organizer";
     const scriptPath = pluginDir + "/analyzer/analyzer.py";
     return scriptPath;
   }
@@ -3032,7 +3061,7 @@ var PythonExecutor = class {
       verbose
     } = options;
     if (!scriptPath || scriptPath.trim() === "") {
-      new import_obsidian.Notice("\u26A0\uFE0F No se pudo encontrar el script Python");
+      new import_obsidian.Notice("\u26A0\uFE0F Python script not found");
       return { success: false, output: "Script path not found" };
     }
     const analyzerDir = scriptPath.substring(0, scriptPath.lastIndexOf("/"));
@@ -3106,11 +3135,11 @@ var KnowledgeOrganizerPlugin = class extends import_obsidian2.Plugin {
     this.pythonExecutor = new PythonExecutor(this.app);
     this.addCommand({
       id: "analyze-note",
-      name: "Analizar nota actual",
+      name: "Analyze current note",
       editorCallback: async (editor, view) => {
         const file = view.file;
         if (!file) {
-          new import_obsidian2.Notice("No hay archivo activo");
+          new import_obsidian2.Notice("No active file");
           return;
         }
         await this.analyzeNote(file);
@@ -3118,28 +3147,28 @@ var KnowledgeOrganizerPlugin = class extends import_obsidian2.Plugin {
     });
     this.addCommand({
       id: "analyze-vault",
-      name: "Analizar todo el vault",
+      name: "Analyze entire vault",
       callback: async () => {
         await this.analyzeVault();
       }
     });
     this.addCommand({
       id: "connect-note",
-      name: "Conectar nota actual",
+      name: "Connect current note",
       editorCallback: async (editor, view) => {
         const file = view.file;
         if (!file) {
-          new import_obsidian2.Notice("No hay archivo activo");
+          new import_obsidian2.Notice("No active file");
           return;
         }
         await this.connectNote(file);
       }
     });
     this.addSettingTab(new KnowledgeOrganizerSettingTab(this.app, this));
-    console.log("Knowledge Organizer cargado");
+    console.log("LDR Knowledge Organizer loaded");
   }
   onunload() {
-    console.log("Knowledge Organizer descargado");
+    console.log("LDR Knowledge Organizer unloaded");
   }
   async loadSettings() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
@@ -3162,10 +3191,10 @@ var KnowledgeOrganizerPlugin = class extends import_obsidian2.Plugin {
       );
       const newContent = stringifyWithFrontmatter(updatedFrontmatter, body);
       await this.app.vault.modify(file, newContent);
-      new import_obsidian2.Notice("\u2713 Nota analizada");
+      new import_obsidian2.Notice("\u2713 Note analyzed");
     } catch (error) {
-      console.error("Error analizando nota:", error);
-      new import_obsidian2.Notice("Error al analizar la nota");
+      console.error("Error analyzing note:", error);
+      new import_obsidian2.Notice("Error analyzing note");
     }
   }
   /**
@@ -3174,7 +3203,7 @@ var KnowledgeOrganizerPlugin = class extends import_obsidian2.Plugin {
   async analyzeVault() {
     const vaultPath = this.app.vault.adapter.basePath;
     const scriptPath = this.pythonExecutor.getScriptPath(vaultPath);
-    new import_obsidian2.Notice("\u{1F50D} Analizando vault...");
+    new import_obsidian2.Notice("\u{1F50D} Analyzing vault...");
     const result = await this.pythonExecutor.runAnalyzer({
       vaultPath,
       scriptPath,
@@ -3184,10 +3213,10 @@ var KnowledgeOrganizerPlugin = class extends import_obsidian2.Plugin {
       verbose: false
     });
     if (result.success) {
-      new import_obsidian2.Notice("\u2705 An\xE1lisis del vault completado");
-      console.log("Resultado del an\xE1lisis:", result.output);
+      new import_obsidian2.Notice("\u2705 Vault analysis complete");
+      console.log("Analysis result:", result.output);
     } else {
-      new import_obsidian2.Notice("\u274C Error al analizar el vault");
+      new import_obsidian2.Notice("\u274C Error analyzing vault");
       console.error("Error:", result.output);
     }
   }
@@ -3201,7 +3230,7 @@ var KnowledgeOrganizerPlugin = class extends import_obsidian2.Plugin {
       vaultPath,
       file.path
     );
-    new import_obsidian2.Notice("\u{1F50D} Buscando similitudes...");
+    new import_obsidian2.Notice("\u{1F50D} Finding similar notes...");
     const result = await this.pythonExecutor.runAnalyzer({
       vaultPath,
       scriptPath,
@@ -3212,11 +3241,11 @@ var KnowledgeOrganizerPlugin = class extends import_obsidian2.Plugin {
       verbose: false
     });
     if (result.success) {
-      new import_obsidian2.Notice("\u2705 Similitudes encontradas");
-      console.log("Resultado:", result.output);
+      new import_obsidian2.Notice("\u2705 Connections found");
+      console.log("Result:", result.output);
       await this.app.workspace.getActiveFile();
     } else {
-      new import_obsidian2.Notice("\u274C Error al buscar similitudes");
+      new import_obsidian2.Notice("\u274C Error finding connections");
       console.error("Error:", result.output);
     }
   }
@@ -3229,12 +3258,12 @@ var KnowledgeOrganizerSettingTab = class extends import_obsidian2.PluginSettingT
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "Knowledge Organizer" });
+    containerEl.createEl("h2", { text: "LDR | Knowledge Organizer" });
     containerEl.createEl("p", {
-      text: "Este plugin analiza tus notas y guarda metadatos en un campo oculto (_ko) sin afectar tus propiedades personalizadas."
+      text: "Analyzes your notes and stores metadata in a hidden _ko field without affecting your custom frontmatter properties."
     });
-    containerEl.createEl("h3", { text: "Configuraci\xF3n de An\xE1lisis" });
-    new import_obsidian2.Setting(containerEl).setName("M\xE1ximo de keywords").setDesc("N\xFAmero de palabras clave a extraer autom\xE1ticamente").addText(
+    containerEl.createEl("h3", { text: "Analysis Settings" });
+    new import_obsidian2.Setting(containerEl).setName("Max keywords").setDesc("Number of keywords to extract automatically from note content").addText(
       (text) => text.setPlaceholder("10").setValue(String(this.plugin.settings.maxKeywords)).onChange(async (value) => {
         const num = parseInt(value);
         if (!isNaN(num) && num > 0) {
@@ -3243,7 +3272,7 @@ var KnowledgeOrganizerSettingTab = class extends import_obsidian2.PluginSettingT
         }
       })
     );
-    new import_obsidian2.Setting(containerEl).setName("Longitud m\xEDnima de palabra").setDesc("M\xEDnimo de caracteres para considerar una palabra como keyword").addText(
+    new import_obsidian2.Setting(containerEl).setName("Minimum word length").setDesc("Minimum number of characters for a word to be considered a keyword").addText(
       (text) => text.setPlaceholder("4").setValue(String(this.plugin.settings.minWordLength)).onChange(async (value) => {
         const num = parseInt(value);
         if (!isNaN(num) && num > 0) {
@@ -3252,13 +3281,13 @@ var KnowledgeOrganizerSettingTab = class extends import_obsidian2.PluginSettingT
         }
       })
     );
-    containerEl.createEl("h3", { text: "Analizador de Similitudes (Python)" });
+    containerEl.createEl("h3", { text: "Similarity Analyzer (Python)" });
     containerEl.createEl("p", {
-      text: "El script Python se encuentra en: .obsidian/plugins/knowledge-organizer/analyzer/",
+      text: "Python script located at: .obsidian/plugins/ldr-knowledge-organizer/analyzer/",
       cls: "setting-item-description"
     });
-    new import_obsidian2.Setting(containerEl).setName("Score m\xEDnimo").setDesc(
-      "Umbral de similitud (0.0 - 1.0). Valores m\xE1s bajos = m\xE1s sugerencias"
+    new import_obsidian2.Setting(containerEl).setName("Minimum score").setDesc(
+      "Similarity threshold (0.0 \u2013 1.0). Lower values return more suggestions."
     ).addText(
       (text) => text.setPlaceholder("0.12").setValue(String(this.plugin.settings.minScore)).onChange(async (value) => {
         const num = parseFloat(value);
@@ -3268,7 +3297,7 @@ var KnowledgeOrganizerSettingTab = class extends import_obsidian2.PluginSettingT
         }
       })
     );
-    new import_obsidian2.Setting(containerEl).setName("M\xE1ximo de sugerencias").setDesc("N\xFAmero m\xE1ximo de notas similares a sugerir por nota").addText(
+    new import_obsidian2.Setting(containerEl).setName("Max suggestions").setDesc("Maximum number of similar notes to suggest per note").addText(
       (text) => text.setPlaceholder("10").setValue(String(this.plugin.settings.maxSuggestions)).onChange(async (value) => {
         const num = parseInt(value);
         if (!isNaN(num) && num > 0) {
@@ -3277,43 +3306,45 @@ var KnowledgeOrganizerSettingTab = class extends import_obsidian2.PluginSettingT
         }
       })
     );
-    new import_obsidian2.Setting(containerEl).setName("Forzar re-an\xE1lisis").setDesc("Ignorar cach\xE9 y re-analizar todas las notas").addToggle(
+    new import_obsidian2.Setting(containerEl).setName("Force re-analysis").setDesc("Ignore cache and re-analyze all notes from scratch").addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.forceRescan).onChange(async (value) => {
         this.plugin.settings.forceRescan = value;
         await this.plugin.saveSettings();
       })
     );
-    containerEl.createEl("h3", { text: "Mapas Mentales (Fase 4)" });
-    new import_obsidian2.Setting(containerEl).setName("Directorio de mapas").setDesc("Carpeta donde guardar mapas mentales (.canvas)").addText(
+    containerEl.createEl("h3", { text: "Mind Maps (Phase 4 \u2014 coming soon)" });
+    new import_obsidian2.Setting(containerEl).setName("Output directory").setDesc("Folder where mind maps (.canvas files) will be saved").addText(
       (text) => text.setPlaceholder("Maps").setValue(this.plugin.settings.outputDirectory).onChange(async (value) => {
         this.plugin.settings.outputDirectory = value;
         await this.plugin.saveSettings();
       })
     );
-    containerEl.createEl("h3", { text: "C\xF3mo usar" });
+    containerEl.createEl("h3", { text: "How to use" });
     const usageDiv = containerEl.createDiv();
-    usageDiv.createEl("h4", { text: "Paso 1: Formatear notas" });
-    usageDiv.createEl("p", { text: "1. Escribe tu nota normalmente" });
+    usageDiv.createEl("h4", { text: "Step 1: Format your note" });
+    usageDiv.createEl("p", { text: "1. Write your note normally" });
     usageDiv.createEl("p", {
-      text: "2. Marca conceptos importantes: ==concepto== o ::concepto::"
-    });
-    usageDiv.createEl("p", { text: "3. Usa tags: #machinelearning #AI" });
-    usageDiv.createEl("p", {
-      text: '4. Ejecuta "Analizar nota actual" (Ctrl+P)'
-    });
-    usageDiv.createEl("h4", { text: "Paso 2: Encontrar similitudes" });
-    usageDiv.createEl("p", {
-      text: '\u2022 "Conectar nota actual" - Analiza solo la nota activa'
+      text: "2. Mark important concepts: ==concept==  or  ::concept::  or  #tag"
     });
     usageDiv.createEl("p", {
-      text: '\u2022 "Analizar todo el vault" - Analiza todas las notas formateadas'
-    });
-    usageDiv.createEl("h4", { text: "Resultado" });
-    usageDiv.createEl("p", {
-      text: "Las sugerencias aparecen al inicio de la nota en un callout colapsable"
+      text: "3. Compound concepts work too: ::machine learning:: splits into 'machine' and 'learning' automatically"
     });
     usageDiv.createEl("p", {
-      text: "\u2713 Tus propiedades personalizadas nunca se modifican",
+      text: '4. Run "Analyze current note" (Ctrl+P)'
+    });
+    usageDiv.createEl("h4", { text: "Step 2: Find connections" });
+    usageDiv.createEl("p", {
+      text: '\u2022 "Connect current note" \u2014 analyzes the active note only'
+    });
+    usageDiv.createEl("p", {
+      text: '\u2022 "Analyze entire vault" \u2014 processes all formatted notes'
+    });
+    usageDiv.createEl("h4", { text: "Result" });
+    usageDiv.createEl("p", {
+      text: "Suggestions appear at the top of the note inside a collapsible callout"
+    });
+    usageDiv.createEl("p", {
+      text: "\u2713 Your custom frontmatter properties are never modified or reordered",
       cls: "mod-success"
     });
   }

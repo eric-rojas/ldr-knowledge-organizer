@@ -28,7 +28,7 @@ export class PythonExecutor {
    */
   getScriptPath(vaultPath: string): string {
     // Path al directorio del plugin dentro del vault actual
-    const pluginDir = vaultPath + "/.obsidian/plugins/knowledge-organizer";
+    const pluginDir = vaultPath + "/.obsidian/plugins/ldr-knowledge-organizer";
     // Path al script Python dentro del plugin
     const scriptPath = pluginDir + "/analyzer/analyzer.py";
     return scriptPath;
@@ -52,7 +52,7 @@ export class PythonExecutor {
 
     // Validar que existe el script
     if (!scriptPath || scriptPath.trim() === "") {
-      new Notice("⚠️ No se pudo encontrar el script Python");
+      new Notice("⚠️ Python script not found");
       return { success: false, output: "Script path not found" };
     }
 

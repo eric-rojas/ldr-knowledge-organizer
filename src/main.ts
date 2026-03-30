@@ -26,51 +26,51 @@ export default class KnowledgeOrganizerPlugin extends Plugin {
     this.frontmatterBuilder = new FrontmatterBuilder(this.settings);
     this.pythonExecutor = new PythonExecutor(this.app);
 
-    // COMANDO 1: Analizar y formatear nota actual (Fase 1)
+    // COMMAND 1: Analyze current note — extracts metadata and concepts
     this.addCommand({
       id: "analyze-note",
-      name: "Analizar nota actual",
+      name: "Analyze current note",
       editorCallback: async (editor, view) => {
         const file = view.file;
         if (!file) {
-          new Notice("No hay archivo activo");
+          new Notice("No active file");
           return;
         }
         await this.analyzeNote(file);
       },
     });
 
-    // COMANDO 2: Analizar todo el vault (Fase 2)
+    // COMMAND 2: Analyze entire vault — finds connections across all formatted notes
     this.addCommand({
       id: "analyze-vault",
-      name: "Analizar todo el vault",
+      name: "Analyze entire vault",
       callback: async () => {
         await this.analyzeVault();
       },
     });
 
-    // COMANDO 3: Conectar nota actual (Fase 2 - single note)
+    // COMMAND 3: Connect current note — finds similar notes for the active file only
     this.addCommand({
       id: "connect-note",
-      name: "Conectar nota actual",
+      name: "Connect current note",
       editorCallback: async (editor, view) => {
         const file = view.file;
         if (!file) {
-          new Notice("No hay archivo activo");
+          new Notice("No active file");
           return;
         }
         await this.connectNote(file);
       },
     });
 
-    // Tab de settings
+    // Register settings tab
     this.addSettingTab(new KnowledgeOrganizerSettingTab(this.app, this));
 
-    console.log("Knowledge Organizer cargado");
+    console.log("LDR Knowledge Organizer loaded");
   }
 
   onunload() {
-    console.log("Knowledge Organizer descargado");
+    console.log("LDR Knowledge Organizer unloaded");
   }
 
   async loadSettings() {
@@ -83,39 +83,41 @@ export default class KnowledgeOrganizerPlugin extends Plugin {
   }
 
   /**
-   * COMANDO 1: Analiza una nota y actualiza sus metadatos ocultos
+   * COMMAND 1: Analyzes a note and updates its hidden metadata (_ko field).
+   * Preserves all existing user-defined frontmatter properties and their order.
    */
   async analyzeNote(file: TFile) {
     try {
       const content = await this.app.vault.read(file);
       const { frontmatter, body } = parseFrontmatter(content);
 
-      // Actualizar frontmatter preservando propiedades del usuario
+      // Update frontmatter while preserving user properties and key order
       const updatedFrontmatter = this.frontmatterBuilder.updateFrontmatter(
         frontmatter,
         body,
         file,
       );
 
-      // Reconstruir archivo
+      // Rebuild file with updated frontmatter
       const newContent = stringifyWithFrontmatter(updatedFrontmatter, body);
       await this.app.vault.modify(file, newContent);
 
-      new Notice("✓ Nota analizada");
+      new Notice("✓ Note analyzed");
     } catch (error) {
-      console.error("Error analizando nota:", error);
-      new Notice("Error al analizar la nota");
+      console.error("Error analyzing note:", error);
+      new Notice("Error analyzing note");
     }
   }
 
   /**
-   * COMANDO 2: Analiza todo el vault con Python
+   * COMMAND 2: Runs the Python analyzer on the entire vault.
+   * Only processes notes that already have _ko metadata.
    */
   async analyzeVault() {
     const vaultPath = (this.app.vault.adapter as any).basePath;
     const scriptPath = this.pythonExecutor.getScriptPath(vaultPath);
 
-    new Notice("🔍 Analizando vault...");
+    new Notice("🔍 Analyzing vault...");
 
     const result = await this.pythonExecutor.runAnalyzer({
       vaultPath: vaultPath,
@@ -127,16 +129,17 @@ export default class KnowledgeOrganizerPlugin extends Plugin {
     });
 
     if (result.success) {
-      new Notice("✅ Análisis del vault completado");
-      console.log("Resultado del análisis:", result.output);
+      new Notice("✅ Vault analysis complete");
+      console.log("Analysis result:", result.output);
     } else {
-      new Notice("❌ Error al analizar el vault");
+      new Notice("❌ Error analyzing vault");
       console.error("Error:", result.output);
     }
   }
 
   /**
-   * COMANDO 3: Conecta nota actual con otras similares
+   * COMMAND 3: Connects the current note to similar notes in the vault.
+   * Updates _ko.relations.suggested_links and adds a visible callout.
    */
   async connectNote(file: TFile) {
     const vaultPath = (this.app.vault.adapter as any).basePath;
@@ -146,7 +149,7 @@ export default class KnowledgeOrganizerPlugin extends Plugin {
       file.path,
     );
 
-    new Notice("🔍 Buscando similitudes...");
+    new Notice("🔍 Finding similar notes...");
 
     const result = await this.pythonExecutor.runAnalyzer({
       vaultPath: vaultPath,
@@ -159,20 +162,20 @@ export default class KnowledgeOrganizerPlugin extends Plugin {
     });
 
     if (result.success) {
-      new Notice("✅ Similitudes encontradas");
-      console.log("Resultado:", result.output);
+      new Notice("✅ Connections found");
+      console.log("Result:", result.output);
 
-      // Recargar el archivo para ver los cambios
+      // Reload active file to reflect changes
       await this.app.workspace.getActiveFile();
     } else {
-      new Notice("❌ Error al buscar similitudes");
+      new Notice("❌ Error finding connections");
       console.error("Error:", result.output);
     }
   }
 }
 
 /**
- * Tab de configuración
+ * Plugin settings tab
  */
 class KnowledgeOrganizerSettingTab extends PluginSettingTab {
   plugin: KnowledgeOrganizerPlugin;
@@ -186,18 +189,18 @@ class KnowledgeOrganizerSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    containerEl.createEl("h2", { text: "Knowledge Organizer" });
+    containerEl.createEl("h2", { text: "LDR | Knowledge Organizer" });
 
     containerEl.createEl("p", {
-      text: "Este plugin analiza tus notas y guarda metadatos en un campo oculto (_ko) sin afectar tus propiedades personalizadas.",
+      text: "Analyzes your notes and stores metadata in a hidden _ko field without affecting your custom frontmatter properties.",
     });
 
-    // === EXTRACCIÓN ===
-    containerEl.createEl("h3", { text: "Configuración de Análisis" });
+    // === EXTRACTION SETTINGS ===
+    containerEl.createEl("h3", { text: "Analysis Settings" });
 
     new Setting(containerEl)
-      .setName("Máximo de keywords")
-      .setDesc("Número de palabras clave a extraer automáticamente")
+      .setName("Max keywords")
+      .setDesc("Number of keywords to extract automatically from note content")
       .addText((text) =>
         text
           .setPlaceholder("10")
@@ -212,8 +215,8 @@ class KnowledgeOrganizerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Longitud mínima de palabra")
-      .setDesc("Mínimo de caracteres para considerar una palabra como keyword")
+      .setName("Minimum word length")
+      .setDesc("Minimum number of characters for a word to be considered a keyword")
       .addText((text) =>
         text
           .setPlaceholder("4")
@@ -227,18 +230,18 @@ class KnowledgeOrganizerSettingTab extends PluginSettingTab {
           }),
       );
 
-    // === ANALIZADOR PYTHON ===
-    containerEl.createEl("h3", { text: "Analizador de Similitudes (Python)" });
+    // === SIMILARITY ANALYZER (PYTHON) ===
+    containerEl.createEl("h3", { text: "Similarity Analyzer (Python)" });
 
     containerEl.createEl("p", {
-      text: "El script Python se encuentra en: .obsidian/plugins/knowledge-organizer/analyzer/",
+      text: "Python script located at: .obsidian/plugins/ldr-knowledge-organizer/analyzer/",
       cls: "setting-item-description",
     });
 
     new Setting(containerEl)
-      .setName("Score mínimo")
+      .setName("Minimum score")
       .setDesc(
-        "Umbral de similitud (0.0 - 1.0). Valores más bajos = más sugerencias",
+        "Similarity threshold (0.0 – 1.0). Lower values return more suggestions.",
       )
       .addText((text) =>
         text
@@ -254,8 +257,8 @@ class KnowledgeOrganizerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Máximo de sugerencias")
-      .setDesc("Número máximo de notas similares a sugerir por nota")
+      .setName("Max suggestions")
+      .setDesc("Maximum number of similar notes to suggest per note")
       .addText((text) =>
         text
           .setPlaceholder("10")
@@ -270,8 +273,8 @@ class KnowledgeOrganizerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Forzar re-análisis")
-      .setDesc("Ignorar caché y re-analizar todas las notas")
+      .setName("Force re-analysis")
+      .setDesc("Ignore cache and re-analyze all notes from scratch")
       .addToggle((toggle) =>
         toggle
           .setValue(this.plugin.settings.forceRescan)
@@ -281,12 +284,12 @@ class KnowledgeOrganizerSettingTab extends PluginSettingTab {
           }),
       );
 
-    // === FASE 4 (FUTURO) ===
-    containerEl.createEl("h3", { text: "Mapas Mentales (Fase 4)" });
+    // === MIND MAPS (FUTURE — Phase 4) ===
+    containerEl.createEl("h3", { text: "Mind Maps (Phase 4 — coming soon)" });
 
     new Setting(containerEl)
-      .setName("Directorio de mapas")
-      .setDesc("Carpeta donde guardar mapas mentales (.canvas)")
+      .setName("Output directory")
+      .setDesc("Folder where mind maps (.canvas files) will be saved")
       .addText((text) =>
         text
           .setPlaceholder("Maps")
@@ -297,35 +300,37 @@ class KnowledgeOrganizerSettingTab extends PluginSettingTab {
           }),
       );
 
-    // === INFORMACIÓN DE USO ===
-    containerEl.createEl("h3", { text: "Cómo usar" });
+    // === HOW TO USE ===
+    containerEl.createEl("h3", { text: "How to use" });
 
     const usageDiv = containerEl.createDiv();
-    usageDiv.createEl("h4", { text: "Paso 1: Formatear notas" });
-    usageDiv.createEl("p", { text: "1. Escribe tu nota normalmente" });
+    usageDiv.createEl("h4", { text: "Step 1: Format your note" });
+    usageDiv.createEl("p", { text: "1. Write your note normally" });
     usageDiv.createEl("p", {
-      text: "2. Marca conceptos importantes: ==concepto== o ::concepto::",
-    });
-    usageDiv.createEl("p", { text: "3. Usa tags: #machinelearning #AI" });
-    usageDiv.createEl("p", {
-      text: '4. Ejecuta "Analizar nota actual" (Ctrl+P)',
-    });
-
-    usageDiv.createEl("h4", { text: "Paso 2: Encontrar similitudes" });
-    usageDiv.createEl("p", {
-      text: '• "Conectar nota actual" - Analiza solo la nota activa',
+      text: "2. Mark important concepts: ==concept==  or  ::concept::  or  #tag",
     });
     usageDiv.createEl("p", {
-      text: '• "Analizar todo el vault" - Analiza todas las notas formateadas',
+      text: "3. Compound concepts work too: ::machine learning:: splits into 'machine' and 'learning' automatically",
+    });
+    usageDiv.createEl("p", {
+      text: '4. Run "Analyze current note" (Ctrl+P)',
     });
 
-    usageDiv.createEl("h4", { text: "Resultado" });
+    usageDiv.createEl("h4", { text: "Step 2: Find connections" });
     usageDiv.createEl("p", {
-      text: "Las sugerencias aparecen al inicio de la nota en un callout colapsable",
+      text: '• "Connect current note" — analyzes the active note only',
+    });
+    usageDiv.createEl("p", {
+      text: '• "Analyze entire vault" — processes all formatted notes',
+    });
+
+    usageDiv.createEl("h4", { text: "Result" });
+    usageDiv.createEl("p", {
+      text: "Suggestions appear at the top of the note inside a collapsible callout",
     });
 
     usageDiv.createEl("p", {
-      text: "✓ Tus propiedades personalizadas nunca se modifican",
+      text: "✓ Your custom frontmatter properties are never modified or reordered",
       cls: "mod-success",
     });
   }

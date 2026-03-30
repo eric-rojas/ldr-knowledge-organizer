@@ -6,249 +6,333 @@
 ![Obsidian](https://img.shields.io/badge/Obsidian-1.0.0+-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**Sistema inteligente de organización de notas para Obsidian**
+**Intelligent note organization system for Obsidian**
 
-Analiza, conecta y organiza tus notas automáticamente usando metadatos ocultos y algoritmos de similitud.
+Automatically analyzes, connects, and organizes your notes using hidden metadata and similarity algorithms.
 
-[Instalación](#-instalación) • [Características](#-características) • [Uso](#-uso) • [Documentación](#-documentación)
+[Installation](#installation) • [How It Works](#how-it-works) • [Usage](#usage) • [Settings](#settings) • [Troubleshooting](#troubleshooting)
 
 </div>
 
 ---
 
-## Características
+## Features
 
-- **Análisis Inteligente**: Extrae conceptos, keywords y relaciones automáticamente
-- **Conexiones Automáticas**: Encuentra notas similares sin esfuerzo
-- **Metadatos Ocultos**: Sistema `_ko` que no contamina tu frontmatter
-- **Búsqueda Global**: Encuentra similitudes en todo el vault
-- **Cache SQLite**: Análisis rápidos después de la primera ejecución
-- **Sin Panel Extra**: Sugerencias directas en las notas con callouts
+- **Intelligent Analysis** — Extracts concepts, keywords, and relationships automatically
+- **Automatic Connections** — Finds similar notes across your entire vault
+- **Hidden Metadata** — The `_ko` field stores all analysis data without polluting your frontmatter
+- **Unified Markers** — `#tag`, `::concept::`, and `==concept==` are treated equally
+- **Compound Concepts** — `::machine learning::` automatically expands to also match `machine` and `learning` individually
+- **Case & Accent Insensitive** — `IP`, `ip`, `Ip`, `íp` are all treated as the same concept
+- **Property Order Preserved** — Re-analyzing a note never moves your frontmatter properties
+- **SQLite Cache** — Fast re-analysis after the first run
+- **No Extra Panels** — Suggestions appear directly in your note as a collapsible callout
 
-## Instalación
-
-### Método 1: Instalación Manual
-
-1. **Descargar el plugin:**
-   ```bash
-   cd /path/to/vault/.obsidian/plugins
-   git clone https://github.com/eric-rojas/ldr-knowledge-organizer
-   cd ldr-knowledge-organizer
-   ```
-
-2. **Instalar dependencias Node:**
-   ```bash
-   npm install
-   npm run build
-   ```
-
-3. **Instalar dependencias Python:**
-   
-   **Linux/Mac:**
-   ```bash
-   chmod +x install.sh
-   ./install.sh
-   ```
-   
-   **Windows:**
-   ```bash
-   install.bat
-   ```
-
-4. **Recargar Obsidian:**
-   - Presiona `Ctrl+R` (Windows/Linux) o `Cmd+R` (Mac)
-   - Ve a Settings → Community plugins
-   - Activa "LDR | Knowledge Organizer"
-
-### Método 2: Desde BRAT (para testing)
-
-```
-TBD - Próximamente
-```
-
-## Uso
-
-### Comandos Disponibles (Ctrl+P)
-
-**1. Analizar nota actual**
-```
-Formatea la nota y extrae metadatos
-```
-
-**2. Conectar nota actual**
-```
-Encuentra notas similares solo a esta nota
-```
-
-**3. Analizar todo el vault**
-```
-Analiza todas las notas formateadas del vault
-```
-
-### Marcar Conceptos Importantes
-
-```markdown
-Esto es ==concepto importante==     # 3x más peso
-También ::otro concepto::           # 3x más peso
-Usa #machinelearning #AI            # 45% peso en similitudes
-```
-
-### Ejemplo de Resultado
-
-```markdown
 ---
-title: Machine Learning
-tags: [AI, python]
+
+## Installation
+
+### Step 1 — Download the plugin
+
+```bash
+cd /path/to/your/vault/.obsidian/plugins
+git clone https://github.com/ldr-devx/ldr-knowledge-organizer
+cd ldr-knowledge-organizer
+```
+
+### Step 2 — Install Node dependencies and build
+
+```bash
+npm install
+npm run build
+```
+
+### Step 3 — Install Python dependencies
+
+**Linux / Mac:**
+```bash
+chmod +x install.sh
+./install.sh
+```
+
+**Windows:**
+```bash
+install.bat
+```
+
+This creates a virtual environment at `analyzer/.venv/` and installs all required Python packages.
+
+### Step 4 — Enable in Obsidian
+
+- Reload Obsidian: `Ctrl+R` (Windows/Linux) or `Cmd+R` (Mac)
+- Go to **Settings → Community plugins**
+- Enable **LDR | Knowledge Organizer**
+
+---
+
+## How It Works
+
+The plugin operates in two phases:
+
+### Phase 1 — Note Analysis (TypeScript)
+
+Run **"Analyze current note"** to extract and store metadata in the `_ko` field:
+
+```yaml
 _ko:
+  structure:
+    word_count: 312
+    headings: ["Overview", "Implementation"]
+    has_code: true
   concepts:
-    user_marked: [gradient descent, neural networks]
-    auto_keywords: [training, model, data]
+    user_marked: ["machine learning", "machine", "learning", "neural network"]
+    auto_keywords: ["training", "model", "data", "gradient"]
+    from_headings: ["Overview", "Implementation"]
   relations:
-    suggested_links:
-      - note: "Deep Learning Basics"
-        score: 0.78
----
+    explicit_links: ["Deep Learning Basics"]
+    suggested_links: []   # filled in Phase 2
+    tags: ["ai", "python"]
+  analyzed: false
+  last_analysis: null
+```
 
+### Phase 2 — Similarity Search (Python)
+
+Run **"Connect current note"** or **"Analyze entire vault"** to find related notes.
+
+The Python analyzer scores each pair of notes using four dimensions:
+
+| Dimension | Weight | What it measures |
+|-----------|--------|-----------------|
+| Keywords  | 45%    | Overlap of marked concepts and tags (Jaccard) |
+| Semantic  | 40%    | TF-IDF cosine similarity of full content |
+| Explicit  | 10%    | Existing `[[wiki links]]` between notes |
+| Metadata  | 5%     | Same folder or section |
+
+Results are written to `_ko.relations.suggested_links` and added as a collapsible callout at the top of the note:
+
+```markdown
 <!-- KO_SUGGESTIONS -->
 > [!example]- Knowledge Organizer
-> *Suggestions automatically generated*
+> *Suggestions automatically generated by Knowledge Organizer*
 >
 > - [[Deep Learning Basics]]
 > - [[Neural Networks 101]]
 > - [[Gradient Descent]]
 <!-- KO_SUGGESTIONS_END -->
-
-# Machine Learning
-
-Tu contenido aquí...
 ```
 
-## ⚙️ Configuración
+---
 
-Settings → LDR | Knowledge Organizer:
+## Usage
 
-| Setting | Default | Descripción |
+### Commands (Ctrl+P)
+
+| Command | What it does |
+|---------|-------------|
+| **Analyze current note** | Extracts concepts and updates the `_ko` field. Run this first on any note. |
+| **Connect current note** | Runs the Python analyzer on the active note only. Updates suggestions. |
+| **Analyze entire vault** | Runs the Python analyzer on all formatted notes in the vault. |
+
+### Marking Concepts
+
+All three marker types are treated identically — use whichever fits your writing style:
+
+```markdown
+This is ==an important concept==
+This is ::another concept::
+This is a #hashtag
+```
+
+All three receive the same **3× weight** in the similarity analysis.
+
+**Compound concepts** are automatically split into their individual parts:
+
+```markdown
+::machine learning::
+→ stores: "machine learning", "machine", "learning"
+```
+
+This means a note with `#machine` will be related to a note with `::machine learning::`.
+
+### Normalization
+
+Concepts are normalized before storage and comparison:
+- Case-insensitive: `IP` = `ip` = `Ip`
+- Accent-insensitive: `íp` = `ip`, `análisis` = `analisis`
+
+This prevents duplicate concepts from different writing styles.
+
+### Frontmatter Structure
+
+After running **"Analyze current note"**, your note will have:
+
+```yaml
+---
+title: My Note
+type: concept
+status: draft
+tags: [ai, python]
+created: 2024-01-15T10:00:00.000Z
+modified: 2024-01-15T12:30:00.000Z
+_ko:
+  ...
+---
+```
+
+**The canonical property order is always:** `title → type → status → tags → created → modified → _ko`
+
+Any custom properties you add (in any position) will never be moved or modified.
+
+---
+
+## Settings
+
+Go to **Settings → LDR | Knowledge Organizer**:
+
+| Setting | Default | Description |
 |---------|---------|-------------|
-| Score mínimo | 0.12 | Umbral de similitud (0.0-1.0) |
-| Máximo de sugerencias | 10 | Límite de notas relacionadas |
-| Forzar re-análisis | ☐ | Ignorar caché |
+| Max keywords | 10 | Number of keywords extracted automatically per note |
+| Minimum word length | 4 | Shortest word to consider as a keyword |
+| Minimum score | 0.12 | Similarity threshold (0.0–1.0). Lower = more suggestions |
+| Max suggestions | 10 | Maximum related notes shown per note |
+| Force re-analysis | off | Ignore cache and re-analyze everything from scratch |
+| Output directory | Maps | Folder for mind maps (Phase 4, coming soon) |
 
-## Algoritmo de Similitud
+---
 
-```python
-WEIGHTS = {
-    "keywords": 0.45,    # Conceptos marcados y tags
-    "semantic": 0.40,    # Similitud TF-IDF del contenido
-    "explicit": 0.10,    # Links [[]] existentes
-    "metadata": 0.05,    # Carpeta/sección (muy bajo)
-}
-```
+## Requirements
 
-**El contenido real importa más que la ubicación.**
+- **Obsidian** 1.0.0 or later
+- **Python** 3.8 or later (with pip)
+- **Node.js** 16.x or later (for building from source only)
+- **Disk space** ~50 MB (Python dependencies)
 
-## Requisitos
+---
 
-- **Obsidian**: 1.0.0 o superior
-- **Node.js**: 16.x o superior (solo para desarrollo)
-- **Python**: 3.8 o superior
-- **Espacio**: ~50MB (dependencias)
-
-## Estructura del Proyecto
+## Project Structure
 
 ```
 ldr-knowledge-organizer/
-├── src/                    # Plugin TypeScript
-│   ├── main.ts
-│   ├── settings.ts
+├── src/                          # TypeScript plugin source
+│   ├── main.ts                   # Commands, settings UI, plugin lifecycle
+│   ├── settings.ts               # Settings interface and defaults
+│   ├── formatters/
+│   │   └── frontmatter-builder.ts  # Content analysis and metadata construction
+│   ├── types/
+│   │   └── metadata.ts           # TypeScript interfaces
 │   └── utils/
-│       ├── python-executor.ts
-│       └── ...
-├── analyzer/               # Analizador Python
-│   ├── analyzer.py
-│   ├── config.py
+│       ├── text-processing.ts    # Concept/tag/keyword extraction
+│       ├── yaml-handler.ts       # YAML parsing and serialization
+│       └── python-executor.ts    # Python script runner
+├── analyzer/                     # Python analysis engine
+│   ├── analyzer.py               # CLI entry point
+│   ├── config.py                 # Weights and thresholds
 │   └── modules/
-│       ├── similarity.py
-│       ├── vault_scanner.py
-│       └── ...
-├── install.sh              # Instalación Linux/Mac
-├── install.bat             # Instalación Windows
+│       ├── similarity.py         # TF-IDF and Jaccard similarity
+│       ├── vault_scanner.py      # Vault traversal and note loading
+│       ├── frontmatter_updater.py  # Writes suggestions back to notes
+│       └── cache_manager.py      # SQLite cache
+├── main.js                       # Compiled plugin (do not edit directly)
 ├── manifest.json
+├── package.json
+├── install.sh                    # Python setup — Linux/Mac
+├── install.bat                   # Python setup — Windows
 └── README.md
 ```
 
-## Desarrollo
+---
 
-### Setup del entorno:
+## Development
 
 ```bash
-# Clonar
-git clone https://github.com/eric-rojas/ldr-knowledge-organizer
+# Clone
+git clone https://github.com/ldr-devx/ldr-knowledge-organizer
 cd ldr-knowledge-organizer
 
-# Node dependencies
+# Install Node dependencies
 npm install
 
-# Python dependencies
+# Install Python dependencies
 cd analyzer
 python -m venv .venv
-source .venv/bin/activate  # Linux/Mac
-# .venv\Scripts\activate   # Windows
+source .venv/bin/activate   # Linux/Mac
+# .venv\Scripts\activate    # Windows
 pip install -r requirements.txt
+cd ..
 
-# Compilar
+# Build (watch mode)
 npm run dev
+
+# Production build
+npm run build
 ```
 
-### Hot Reload:
-- Cambios en TypeScript: `Ctrl+R` en Obsidian
-- Cambios en Python: Automático
+After TypeScript changes, reload the plugin in Obsidian: **Ctrl+P → "Reload app without saving"**.
 
-## Solución de Problemas
+Python changes take effect immediately (no rebuild needed).
 
-### "Python no está instalado"
-1. Descarga Python desde https://python.org
-2. En Windows: Marca "Add Python to PATH"
-3. Verifica: `python --version`
+---
 
-### "ModuleNotFoundError"
+## Troubleshooting
+
+### "Python script not found"
+The `.venv` is missing or the plugin folder name doesn't match.
 ```bash
 cd .obsidian/plugins/ldr-knowledge-organizer
-./install.sh  # o install.bat en Windows
+./install.sh   # or install.bat on Windows
 ```
 
-### "No aparecen sugerencias"
-1. Formatea la nota: "Analizar nota actual"
-2. Verifica campo `_ko` en frontmatter
-3. Reduce `minScore` en Settings
+### "ModuleNotFoundError" in the console
+Python dependencies aren't installed in the venv.
+```bash
+cd .obsidian/plugins/ldr-knowledge-organizer/analyzer
+.venv/bin/pip install -r requirements.txt
+```
+
+### No suggestions appear
+1. Run **"Analyze current note"** first — the note needs a `_ko` field before Phase 2 can process it.
+2. Check the `_ko` field exists in the note's frontmatter.
+3. Lower the **Minimum score** in settings (try `0.05`).
+4. Make sure you have at least 2–3 analyzed notes in your vault.
+
+### Properties reordering after analysis
+This was a known bug fixed in v1.0.1. Re-analyze your notes once to normalize their frontmatter. From that point on, property order will be preserved on every subsequent analysis.
+
+---
 
 ## Roadmap
 
-- [x] **Fase 1**: Plugin de formateo TypeScript
-- [x] **Fase 2**: Analizador Python
-- [x] **Fase 3**: Integración completa
-- [ ] **Fase 4**: Mapas mentales (.canvas)
-- [ ] **Fase 5**: Revisión espaciada
+- [x] **Phase 1** — TypeScript formatting plugin
+- [x] **Phase 2** — Python similarity analyzer
+- [x] **Phase 3** — Full integration (single-note and vault-wide)
+- [ ] **Phase 4** — Mind maps (.canvas generation)
+- [ ] **Phase 5** — Spaced repetition support
 
-## Contribuir
+---
 
-Contributions bienvenidas! Por favor:
+## Contributing
 
-1. Fork el proyecto
-2. Crea tu feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push al branch (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+Contributions are welcome!
 
-## Licencia
+1. Fork the project
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Commit your changes (`git commit -m 'Add your feature'`)
+4. Push the branch (`git push origin feature/your-feature`)
+5. Open a Pull Request
 
-Este proyecto está bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para más detalles.
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
 <div align="center">
 
-**Hecho con ❤️ por [LDR_Dev](https://github.com/eric-rojas)**
+**Made by [LDR_Dev](https://github.com/ldr-devx)**
 
-⭐ Si te gusta este proyecto, dale una estrella!
+If you find this useful, consider leaving a star!
 
 </div>

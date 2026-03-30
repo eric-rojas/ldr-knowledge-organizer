@@ -1,17 +1,17 @@
 // src/settings.ts
 
 export interface PluginSettings {
-  // Extracción
+  // Keyword extraction
   maxKeywords: number;
   minWordLength: number;
   customStopwords: string[];
 
-  // Analizador Python
+  // Python similarity analyzer
   minScore: number;
   maxSuggestions: number;
   forceRescan: boolean;
 
-  // Fase 4 (futuro)
+  // Phase 4 (future — mind maps)
   outputDirectory: string;
 }
 
